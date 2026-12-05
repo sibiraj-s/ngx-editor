@@ -1,8 +1,6 @@
 import type { EditorState, Transaction, Command } from 'prosemirror-state';
-import type { Node } from 'prosemirror-model';
 
-import { getSelectionNodes } from 'ngx-editor/helpers';
-
+import { findSpacingBlocks, setSpacingAttr } from './spacingBlocks';
 import { ToggleCommand } from './types';
 
 export type SpacingPosition = 'before' | 'after';
@@ -19,18 +17,7 @@ class ParagraphSpacing implements ToggleCommand {
 
   toggle(): Command {
     return (state: EditorState, dispatch?: (tr: Transaction) => void): boolean => {
-      const { doc, selection, tr, schema } = state;
-      const { from, to } = selection;
-
-      const types = [schema.nodes['paragraph'], schema.nodes['heading']];
-      const blocks: { node: Node; pos: number }[] = [];
-
-      doc.nodesBetween(from, to, (node, pos) => {
-        if (types.includes(node.type)) {
-          blocks.push({ node, pos });
-        }
-        return true;
-      });
+      const blocks = findSpacingBlocks(state);
 
       if (!blocks.length) {
         return false;
@@ -39,30 +26,17 @@ class ParagraphSpacing implements ToggleCommand {
       // remove the space only when every block in the selection has it
       const remove = blocks.every(({ node }) => Boolean(node.attrs[this.attr]));
 
-      blocks.forEach(({ node, pos }) => {
-        tr.setNodeMarkup(pos, node.type, { ...node.attrs, [this.attr]: remove ? null : SPACE });
-      });
-
-      if (tr.docChanged) {
-        dispatch?.(tr);
-      }
-
+      setSpacingAttr(state, blocks, { [this.attr]: remove ? null : SPACE }, dispatch);
       return true;
     };
   }
 
   isActive(state: EditorState): boolean {
-    const nodes = getSelectionNodes(state);
-
-    const active = nodes.find((node: Node) => {
-      return Boolean(node.attrs[this.attr]);
-    });
-
-    return Boolean(active);
+    return findSpacingBlocks(state).some(({ node }) => Boolean(node.attrs[this.attr]));
   }
 
   canExecute(state: EditorState): boolean {
-    return this.toggle()(state);
+    return findSpacingBlocks(state, true).length > 0;
   }
 }
 

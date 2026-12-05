@@ -1,4 +1,5 @@
 import { TextSelection } from 'prosemirror-state';
+import { CellSelection } from 'prosemirror-tables';
 
 import Editor from '../Editor';
 import { toHTML } from '../parsers';
@@ -36,6 +37,59 @@ describe('Line spacing', () => {
       toggle();
       expect(getHTML()).toBe('<p>Hello</p>');
       expect(command.isActive(editor.view.state)).toBe(false);
+    });
+
+    it('should apply to all blocks when only some of them have the line height', () => {
+      editor = new Editor({ content: '<p style="line-height: 1.5">One</p><p>Two</p>' });
+      select(1, editor.view.state.doc.content.size - 1);
+
+      toggle();
+      const heights = [] as unknown[];
+      editor.view.state.doc.forEach((node) => heights.push(node.attrs['lineHeight']));
+      expect(heights).toEqual([1.5, 1.5]);
+
+      toggle();
+      heights.length = 0;
+      editor.view.state.doc.forEach((node) => heights.push(node.attrs['lineHeight']));
+      expect(heights).toEqual([null, null]);
+    });
+
+    it('should apply to every selected table cell', () => {
+      editor = new Editor({
+        content: '<table><tr><td><p>A</p></td><td><p>B</p></td></tr></table>',
+      });
+
+      const { doc } = editor.view.state;
+      const cells: number[] = [];
+      doc.descendants((node, pos) => {
+        if (node.type.name === 'table_cell') {
+          cells.push(pos);
+        }
+      });
+
+      const selection = CellSelection.create(doc, cells[0], cells[1]);
+      editor.view.dispatch(editor.view.state.tr.setSelection(selection));
+      toggle();
+
+      const heights = [] as unknown[];
+      editor.view.state.doc.descendants((node) => {
+        if (node.type.name === 'paragraph') {
+          heights.push(node.attrs['lineHeight']);
+        }
+      });
+      expect(heights).toEqual([1.5, 1.5]);
+    });
+
+    it('should keep the pending marks', () => {
+      editor = new Editor({ content: '<p>Hello</p>' });
+      select(1, 1);
+
+      const { view } = editor;
+      const bold = view.state.schema.marks['strong'];
+      view.dispatch(view.state.tr.addStoredMark(bold.create()));
+
+      toggle();
+      expect(editor.view.state.storedMarks?.map((mark) => mark.type.name)).toEqual(['strong']);
     });
 
     it('should replace another line height', () => {
