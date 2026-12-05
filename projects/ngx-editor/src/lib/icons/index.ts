@@ -21,6 +21,7 @@ import textColor from './text_color';
 import colorFill from './color_fill';
 import horizontalRule from './horizontal_rule';
 import formatClear from './format_clear';
+import lineHeight from './line_height';
 import indent from './indent';
 import outdent from './outdent';
 import superscript from './superscript';
@@ -54,6 +55,7 @@ export const icons: Record<string, string> = {
   color_fill: colorFill,
   horizontal_rule: horizontalRule,
   format_clear: formatClear,
+  line_height: lineHeight,
   indent,
   outdent,
   superscript,

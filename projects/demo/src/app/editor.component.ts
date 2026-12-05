@@ -35,7 +35,21 @@ export class EditorComponent implements OnInit, OnDestroy {
   isDevMode = isDevMode();
   editordoc = jsonDoc;
   editor: Editor;
-  toolbar: Toolbar = DEFAULT_TOOLBAR;
+  toolbar: Toolbar = [
+    ...DEFAULT_TOOLBAR,
+    [{
+      line_height: [
+        'line_height_1',
+        'line_height_1_15',
+        'line_height_1_5',
+        'line_height_2',
+        'line_height_2_5',
+        'line_height_3',
+        'space_before',
+        'space_after',
+      ],
+    }],
+  ];
 
   form = new FormGroup({
     editorContent: new FormControl({ value: jsonDoc, disabled: false }, Validators.required(schema)),

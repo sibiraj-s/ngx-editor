@@ -114,6 +114,18 @@ export const TOOLBAR_FULL: Toolbar = [
   ['text_color', 'background_color'],
   ['align_left', 'align_center', 'align_right', 'align_justify'],
   ['horizontal_rule', 'format_clear', 'indent', 'outdent'],
+  [{
+    line_height: [
+      'line_height_1',
+      'line_height_1_15',
+      'line_height_1_5',
+      'line_height_2',
+      'line_height_2_5',
+      'line_height_3',
+      'space_before',
+      'space_after',
+    ],
+  }],
   ['superscript', 'subscript'],
   ['undo', 'redo'],
 ];
@@ -232,7 +244,7 @@ export class NgxEditorMenuComponent implements OnInit {
 
   isDropDown(item: ToolbarItem): boolean {
     const dropdown = item as ToolbarDropdown;
-    if (dropdown?.heading || dropdown?.table) {
+    if (dropdown?.heading || dropdown?.table || dropdown?.line_height) {
       return true;
     }
     return false;

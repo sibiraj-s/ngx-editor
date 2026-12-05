@@ -8,22 +8,32 @@ import { Observable, Subscription } from 'rxjs';
 
 import { AsyncPipe, CommonModule } from '@angular/common';
 import { NgxEditorService } from '../../../editor.service';
-import { TBHeadingItems, TBTableItems } from '../../../types';
+import { TBHeadingItems, TBLineHeightItems, TBTableItems } from '../../../types';
 import { MenuService } from '../menu.service';
 import { outsideClick } from '../outside-click';
 import { PopupPositionDirective } from '../popup-position.directive';
+import { SanitizeHtmlPipe } from '../../../pipes/sanitize/sanitize-html.pipe';
+import { HTML } from '../../../trustedTypesUtil';
 import { ToggleCommands } from '../MenuCommands';
 import {
   addColumnAfter, addColumnBefore, deleteColumn, addRowAfter, addRowBefore, deleteRow,
   mergeCells, splitCell, setCellAttr, toggleHeaderRow, toggleHeaderColumn, toggleHeaderCell, deleteTable
 } from 'prosemirror-tables';
 
+type DropdownItem = TBHeadingItems | TBTableItems | TBLineHeightItems;
+
+// toggles that are highlighted when set, but don't represent the dropdown value
+// dropdowns that show an icon instead of a text, the name is used as the title
+const ICON_GROUPS = ['line_height'];
+
+const TOGGLE_ONLY_ITEMS: DropdownItem[] = ['space_before', 'space_after'];
+
 @Component({
   selector: 'ngx-dropdown',
   templateUrl: './dropdown.component.html',
   styleUrls: ['./dropdown.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [AsyncPipe, CommonModule, PopupPositionDirective],
+  imports: [AsyncPipe, CommonModule, PopupPositionDirective, SanitizeHtmlPipe],
 })
 export class DropdownComponent implements OnInit, OnDestroy {
   private ngxeService = inject(NgxEditorService);
@@ -34,7 +44,7 @@ export class DropdownComponent implements OnInit, OnDestroy {
   private updateSubscription: Subscription;
 
   readonly group = input<string>(undefined);
-  readonly items = input<(TBHeadingItems | TBTableItems)[]>([]);
+  readonly items = input<DropdownItem[]>([]);
 
   private outsideClick = outsideClick(() => {
     this.isDropdownOpen = false;
@@ -50,8 +60,10 @@ export class DropdownComponent implements OnInit, OnDestroy {
     this.outsideClick.toggle(value);
   }
 
-  disabledItems: (TBHeadingItems | TBTableItems)[] = [];
-  activeItem: TBHeadingItems | TBTableItems | null;
+  icon: HTML | null = null;
+  disabledItems: DropdownItem[] = [];
+  activeToggles: DropdownItem[] = [];
+  activeItem: DropdownItem | null;
 
   get isSelected(): boolean {
     return Boolean(this.activeItem || this.isDropdownOpen);
@@ -65,8 +77,8 @@ export class DropdownComponent implements OnInit, OnDestroy {
     return this.ngxeService.locals.get(key);
   }
 
-  getIsDropdownActive(item: TBHeadingItems | TBTableItems): boolean {
-    return this.activeItem === item;
+  getIsDropdownActive(item: DropdownItem): boolean {
+    return TOGGLE_ONLY_ITEMS.includes(item) ? this.activeToggles.includes(item) : this.activeItem === item;
   }
 
   toggleDropdown(): void {
@@ -87,7 +99,7 @@ export class DropdownComponent implements OnInit, OnDestroy {
     this.toggleDropdown();
   }
 
-  selectItem(item: TBHeadingItems | TBTableItems): void {
+  selectItem(item: DropdownItem): void {
     if (this.group() === 'table') {
       const tableCommands: Record<TBTableItems, Command> = {
         addColumnBefore,
@@ -117,7 +129,7 @@ export class DropdownComponent implements OnInit, OnDestroy {
     this.isDropdownOpen = false;
   }
 
-  onDropdownItemMouseClick(e: MouseEvent, item: TBHeadingItems | TBTableItems): void {
+  onDropdownItemMouseClick(e: MouseEvent, item: DropdownItem): void {
     e.preventDefault();
 
     // consider only left click
@@ -128,7 +140,7 @@ export class DropdownComponent implements OnInit, OnDestroy {
     this.selectItem(item);
   }
 
-  onDropdownItemKeydown(event: Event, item: TBHeadingItems | TBTableItems): void {
+  onDropdownItemKeydown(event: Event, item: DropdownItem): void {
     const e = event as KeyboardEvent;
     e.preventDefault();
     this.selectItem(item);
@@ -137,9 +149,9 @@ export class DropdownComponent implements OnInit, OnDestroy {
   private update = (view: EditorView) => {
     const { state } = view;
     this.disabledItems = [];
-    const activeItems: (TBHeadingItems | TBTableItems)[] = [];
+    const activeItems: DropdownItem[] = [];
 
-    this.items().forEach((item: TBHeadingItems | TBTableItems) => {
+    this.items().forEach((item: DropdownItem) => {
       let isActive = false;
       let canExecute = false;
 
@@ -182,14 +194,17 @@ export class DropdownComponent implements OnInit, OnDestroy {
         this.disabledItems.push(item);
       }
     });
-    if (activeItems.length === 1) {
-      [this.activeItem] = activeItems;
+    this.activeToggles = activeItems.filter((item) => TOGGLE_ONLY_ITEMS.includes(item));
+    const valueItems = activeItems.filter((item) => !TOGGLE_ONLY_ITEMS.includes(item));
+    if (valueItems.length === 1) {
+      [this.activeItem] = valueItems;
     } else {
       this.activeItem = null;
     }
   };
 
   ngOnInit(): void {
+    this.icon = ICON_GROUPS.includes(this.group()) ? this.ngxeService.getIcon(this.group()) : null;
     this.editorView = this.menuService.editor.view;
     this.update(this.editorView);
     this.updateSubscription = this.menuService.editor.update.subscribe((view: EditorView) => {
