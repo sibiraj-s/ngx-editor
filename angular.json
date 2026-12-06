@@ -6,20 +6,35 @@
     "ngx-editor": {
       "projectType": "library",
       "root": "projects/ngx-editor",
-      "sourceRoot": "projects/ngx-editor/src",
+      "sourceRoot": "projects/ngx-editor",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "projects/ngx-editor/ng-package.json"
+            "tsConfig": "projects/ngx-editor/tsconfig.lib.json",
+            "outputPath": "dist/ngx-editor",
+            "allowedNonPeerDependencies": [
+              "prosemirror-state",
+              "prosemirror-view",
+              "prosemirror-keymap",
+              "prosemirror-model",
+              "prosemirror-schema-list",
+              "prosemirror-commands",
+              "prosemirror-history",
+              "prosemirror-inputrules",
+              "prosemirror-tables",
+              "@floating-ui/core",
+              "@floating-ui/dom",
+              "@types/trusted-types"
+            ]
           },
           "configurations": {
             "production": {
               "tsConfig": "projects/ngx-editor/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/ngx-editor/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
           "defaultConfiguration": "production"
@@ -33,10 +48,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "projects/ngx-editor/**/*.ts",
-              "projects/ngx-editor/**/*.html"
-            ],
+            "lintFilePatterns": ["projects/ngx-editor/**/*.ts", "projects/ngx-editor/**/*.html"],
             "eslintConfig": "projects/ngx-editor/eslint.config.js"
           }
         }
@@ -67,16 +79,12 @@
                 "input": "projects/demo/public"
               }
             ],
-            "styles": [
-              "projects/demo/src/styles.scss"
-            ],
+            "styles": ["projects/demo/src/styles.scss"],
             "scripts": [],
             "server": "projects/demo/src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": [
-                "localhost"
-              ]
+              "allowedHosts": ["localhost"]
             },
             "ssr": {
               "entry": "projects/demo/src/server.ts"
@@ -138,10 +146,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "projects/demo/**/*.ts",
-              "projects/demo/**/*.html"
-            ],
+            "lintFilePatterns": ["projects/demo/**/*.ts", "projects/demo/**/*.html"],
             "eslintConfig": "projects/demo/eslint.config.js"
           }
         }
@@ -149,9 +154,7 @@
     }
   },
   "cli": {
-    "schematicCollections": [
-      "angular-eslint"
-    ],
+    "schematicCollections": ["angular-eslint"],
     "analytics": false
   },
   "schematics": {

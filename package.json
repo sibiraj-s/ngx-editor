@@ -64,7 +64,6 @@
     "is-ci": "^4.1.0",
     "jsdom": "^30.1.2",
     "lint-staged": "^17.6.0",
-    "ng-packagr": "^22.3.0",
     "picocolors": "^1.1.1",
     "prettier": "^3.9.10",
     "prettier-plugin-astro": "^1.1.1",

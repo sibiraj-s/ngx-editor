@@ -2,6 +2,14 @@
   "name": "ngx-editor",
   "version": "19.1.1",
   "description": "The Rich Text Editor for Angular, Built on ProseMirror",
+  "exports": {
+    ".": "./src/public_api.ts",
+    "./commands": "./commands/public_api.ts",
+    "./helpers": "./helpers/public_api.ts",
+    "./input-rules": "./input-rules/public_api.ts",
+    "./schema": "./schema/public_api.ts",
+    "./utils": "./utils/public_api.ts"
+  },
   "license": "MIT",
   "type": "module",
   "repository": "https://github.com/sibiraj-s/ngx-editor.git",
@@ -34,7 +42,6 @@
     "prosemirror-schema-list": "^1.5.1",
     "prosemirror-state": "^1.4.4",
     "prosemirror-tables": "^1.7.1",
-    "prosemirror-view": "^1.42.6",
-    "tslib": "^2.3.0"
+    "prosemirror-view": "^1.42.6"
   }
 }
