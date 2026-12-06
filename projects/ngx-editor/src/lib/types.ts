@@ -5,6 +5,14 @@ import { Observable } from 'rxjs';
 import { LinkOptions } from './modules/menu/link/link.component';
 
 export type TBHeadingItems = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+export type TBLineHeightItems = 'line_height_1'
+| 'line_height_1_15'
+| 'line_height_1_5'
+| 'line_height_2'
+| 'line_height_2_5'
+| 'line_height_3'
+| 'space_before'
+| 'space_after';
 export type TBTableItems='addColumnBefore'
 | 'addColumnAfter'
 | 'deleteColumn'
@@ -46,7 +54,11 @@ export type TBItems = 'bold'
 | 'undo'
 | 'redo';
 
-export type ToolbarDropdown = { heading?: TBHeadingItems[]; table?: TBTableItems[] };
+export type ToolbarDropdown = {
+  heading?: TBHeadingItems[];
+  table?: TBTableItems[];
+  line_height?: TBLineHeightItems[];
+};
 export type ToolbarLinkOptions = Partial<LinkOptions>;
 export type ToolbarLink = { link: ToolbarLinkOptions };
 export type ToolbarDropdownGroupKeys = keyof ToolbarDropdown;

@@ -4,6 +4,52 @@ import * as sl from 'prosemirror-schema-list';
 
 import { toStyleString } from 'ngx-editor/utils';
 
+// spacing attributes shared by the blocks that support line spacing
+const spacingAttrs = {
+  lineHeight: {
+    default: null,
+  },
+  spaceBefore: {
+    default: null,
+  },
+  spaceAfter: {
+    default: null,
+  },
+};
+
+const parseNumber = (value: string | null | undefined): number | null => {
+  const num = Number(value);
+  return value && Number.isFinite(num) && num > 0 ? num : null;
+};
+
+// only unitless line heights (ex: 1.5) are supported, others are ignored
+const parseSpacingAttrs = (dom: HTMLElement): Record<string, number | null> => {
+  return {
+    lineHeight: parseNumber(dom.style.lineHeight),
+    spaceBefore: parseNumber(dom.getAttribute('data-space-before')),
+    spaceAfter: parseNumber(dom.getAttribute('data-space-after')),
+  };
+};
+
+const getSpacingStyles = (attrs: Record<string, unknown>): Partial<CSSStyleDeclaration> => {
+  const { lineHeight, spaceBefore, spaceAfter } = attrs as Record<string, number | null>;
+
+  return {
+    lineHeight: lineHeight ? String(lineHeight) : null,
+    marginTop: spaceBefore ? `${spaceBefore}px` : null,
+    marginBottom: spaceAfter ? `${spaceAfter}px` : null,
+  };
+};
+
+const getSpacingDataAttrs = (attrs: Record<string, unknown>): Record<string, number | null> => {
+  const { spaceBefore, spaceAfter } = attrs as Record<string, number | null>;
+
+  return {
+    'data-space-before': spaceBefore || null,
+    'data-space-after': spaceAfter || null,
+  };
+};
+
 const doc: NodeSpec = {
   content: 'block+',
 };
@@ -25,6 +71,7 @@ const paragraph: NodeSpec = {
     indent: {
       default: null,
     },
+    ...spacingAttrs,
   },
   parseDOM: [
     {
@@ -37,6 +84,7 @@ const paragraph: NodeSpec = {
         return {
           align,
           indent: parseInt(indent, 10) || null,
+          ...parseSpacingAttrs(dom),
         };
       },
     },
@@ -47,12 +95,14 @@ const paragraph: NodeSpec = {
     const styles: Partial<CSSStyleDeclaration> = {
       textAlign: align !== 'left' ? align : null,
       marginLeft: indent !== null ? `${indent * 40}px` : null,
+      ...getSpacingStyles(node.attrs),
     };
     const style = toStyleString(styles) || null;
 
     const attrs = {
       style,
       'data-indent': indent ?? null,
+      ...getSpacingDataAttrs(node.attrs),
     };
 
     return ['p', attrs, 0];
@@ -121,6 +171,7 @@ const heading: NodeSpec = {
     indent: {
       default: null,
     },
+    ...spacingAttrs,
   },
   content: 'inline*',
   group: 'block',
@@ -137,6 +188,7 @@ const heading: NodeSpec = {
           level: 1,
           align,
           indent: parseInt(indent, 10) || null,
+          ...parseSpacingAttrs(dom),
         };
       },
     },
@@ -151,6 +203,7 @@ const heading: NodeSpec = {
           level: 2,
           align,
           indent: parseInt(indent, 10) || null,
+          ...parseSpacingAttrs(dom),
         };
       },
     },
@@ -165,6 +218,7 @@ const heading: NodeSpec = {
           level: 3,
           align,
           indent: parseInt(indent, 10) || null,
+          ...parseSpacingAttrs(dom),
         };
       },
     },
@@ -179,6 +233,7 @@ const heading: NodeSpec = {
           level: 4,
           align,
           indent: parseInt(indent, 10) || null,
+          ...parseSpacingAttrs(dom),
         };
       },
     },
@@ -193,6 +248,7 @@ const heading: NodeSpec = {
           level: 5,
           align,
           indent: parseInt(indent, 10) || null,
+          ...parseSpacingAttrs(dom),
         };
       },
     },
@@ -207,6 +263,7 @@ const heading: NodeSpec = {
           level: 6,
           align,
           indent: parseInt(indent, 10) || null,
+          ...parseSpacingAttrs(dom),
         };
       },
     },
@@ -217,12 +274,14 @@ const heading: NodeSpec = {
     const styles: Partial<CSSStyleDeclaration> = {
       textAlign: align !== 'left' ? align : null,
       marginLeft: indent !== null ? `${indent * 40}px` : null,
+      ...getSpacingStyles(node.attrs),
     };
     const style = toStyleString(styles) || null;
 
     const attrs = {
       style,
       'data-indent': indent ?? null,
+      ...getSpacingDataAttrs(node.attrs),
     };
 
     return [`h${level}`, attrs, 0];

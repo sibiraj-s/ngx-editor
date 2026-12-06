@@ -2,16 +2,22 @@
   type="button"
   class="NgxEditor__Dropdown--Text"
   [class.NgxEditor__Dropdown--Selected]="isSelected"
+  [class.NgxEditor__Dropdown--Icon]="icon"
   [disabled]="isDropdownDisabled"
   [class.NgxEditor--Disabled]="isDropdownDisabled"
   (mousedown)="onToggleDropdownMouseClick($event)"
   (keydown.enter)="onToggleDropdownKeydown()"
   (keydown.space)="onToggleDropdownKeydown()"
-  [ariaLabel]="getName(activeItem || group()) | async"
+  [title]="icon ? (getName(group()) | async) : null"
+  [ariaLabel]="getName(icon ? group() : activeItem || group()) | async"
   aria-haspopup="listbox"
   [ariaExpanded]="isDropdownOpen"
 >
-  {{ getName(activeItem || group()) | async }}
+  @if (icon) {
+    <span class="NgxEditor__Dropdown--IconSvg" [innerHTML]="icon | sanitizeHtml"></span>
+  } @else {
+    {{ getName(activeItem || group()) | async }}
+  }
 </button>
 
 @if (isDropdownOpen) {
@@ -30,12 +36,12 @@
         (keydown.enter)="onDropdownItemKeydown($event, item)"
         (keydown.space)="onDropdownItemKeydown($event, item)"
         [ngClass]="{
-          'NgxEditor__Dropdown--Active': item === activeItem,
+          'NgxEditor__Dropdown--Active': getIsDropdownActive(item),
           'NgxEditor--Disabled': disabledItems.includes(item),
         }"
         [ariaLabel]="getName(item) | async"
         role="option"
-        [attr.aria-selected]="item === activeItem"
+        [attr.aria-selected]="getIsDropdownActive(item)"
       >
         {{ getName(item) | async }}
       </button>

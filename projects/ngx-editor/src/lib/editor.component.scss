@@ -245,6 +245,21 @@ $pointer-style: var(--ngx-editor-click-pointer, default);
     }
   }
 
+  .NgxEditor__Dropdown--Icon {
+    height: $icon-size;
+
+    &::after {
+      margin-left: 4px;
+    }
+  }
+
+  .NgxEditor__Dropdown--IconSvg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
   .NgxEditor__Dropdown--DropdownMenu {
     position: absolute;
     left: 0;

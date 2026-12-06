@@ -15,6 +15,8 @@ import ImageCommand, { ImageAttrs } from './commands/Image';
 import TextColorCommand from './commands/TextColor';
 import TextAlignCommand, { Align } from './commands/TextAlign';
 import IndentCommand from './commands/Indent';
+import LineHeightCommand from './commands/LineHeight';
+import ParagraphSpacingCommand, { SpacingPosition } from './commands/ParagraphSpacing';
 
 import { HTML, parseHTML } from './trustedTypesUtil';
 import { isString } from './stringUtil';
@@ -236,6 +238,18 @@ class EditorCommands {
 
   align(p: Align): this {
     const command = new TextAlignCommand(p);
+    command.toggle()(this.state, this.dispatch);
+    return this;
+  }
+
+  lineHeight(value: number): this {
+    const command = new LineHeightCommand(value);
+    command.toggle()(this.state, this.dispatch);
+    return this;
+  }
+
+  paragraphSpacing(position: SpacingPosition): this {
+    const command = new ParagraphSpacingCommand(position);
     command.toggle()(this.state, this.dispatch);
     return this;
   }

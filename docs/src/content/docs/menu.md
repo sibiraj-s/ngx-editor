@@ -48,6 +48,31 @@ export class AppComponent implements OnInit, OnDestroy {
 For undo/redo, the `history` option should be enabled in the Editor. history is enabled by default.
 :::
 
+### Line spacing
+
+Add the `line_height` dropdown to control the line spacing of paragraphs and headings. It can also add or remove space before and after a paragraph. It is part of `TOOLBAR_FULL` and is opt-in for any other toolbar.
+
+```ts
+toolbar: Toolbar = [
+  [
+    {
+      line_height: [
+        'line_height_1', // 1.0
+        'line_height_1_15', // 1.15
+        'line_height_1_5', // 1.5
+        'line_height_2', // 2.0
+        'line_height_2_5', // 2.5
+        'line_height_3', // 3.0
+        'space_before', // toggle space before the paragraph
+        'space_after', // toggle space after the paragraph
+      ],
+    },
+  ],
+];
+```
+
+The same can be done programmatically using `editor.commands.lineHeight(1.5).exec()` and `editor.commands.paragraphSpacing('after').exec()`.
+
 **component.html**
 
 ```html title="app.component.html"
@@ -213,6 +238,7 @@ The list of icon you can change is:
 - horizontal_rule
 - image
 - italic
+- line_height
 - link
 - ordered_list
 - quote
