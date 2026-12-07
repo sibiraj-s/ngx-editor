@@ -2,9 +2,9 @@
 title: Line Height
 ---
 
-This sample shows how to add line spacing (like the "Line spacing" menu in word processors) to paragraphs and headings, without any change to the library. It uses a custom [schema](/ngx-editor/schema) with a `lineHeight` attribute and a dropdown rendered through [`customMenuRef`](/ngx-editor/menu#custom-menu).
+This sample shows how to add line spacing (like the "Line spacing" menu in word processors) to paragraphs and headings, without any change to the library. It uses a custom [schema](/ngx-editor/schema/) with a `lineHeight` attribute and a dropdown rendered through [`customMenuRef`](/ngx-editor/menu/#custom-menu).
 
-The line height is stored on the node and written to the HTML as a unitless inline `line-height` style, for example `<p style="line-height:1.5">`. A unitless value is relative to the font size of whatever displays the content, so it works with your own CSS. It also round trips through the JSON document.
+The line height is stored on the node and written to the HTML as a unitless inline `line-height` style, for example `<p style="line-height:1.5">`. The value is a multiple of the paragraph's font size, and as an inline style it overrides any `line-height` set by your CSS. It also round trips through the JSON document.
 
 ## Create the schema
 
@@ -110,10 +110,10 @@ export const setLineHeight = (lineHeight: number | null): Command => {
   };
 };
 
-// the line height shared by the selected blocks, `null` for a mix of values
-export const getLineHeight = (state: EditorState): number | null => {
+// the line height shared by the selected blocks, `undefined` for a mix of values
+export const getLineHeight = (state: EditorState): number | null | undefined => {
   const heights = new Set(getBlocks(state).map(({ node }) => node.attrs['lineHeight'] ?? null));
-  return heights.size === 1 ? [...heights][0] : null;
+  return heights.size === 1 ? [...heights][0] : undefined;
 };
 
 export const canSetLineHeight = (state: EditorState): boolean => setLineHeight(null)(state);
@@ -121,7 +121,7 @@ export const canSetLineHeight = (state: EditorState): boolean => setLineHeight(n
 
 ## Create the menu component
 
-A standalone dropdown component. It reuses the `NgxEditor__Dropdown` class names of the built-in dropdowns (like the heading dropdown), so it is styled by the editor theme and the [CSS variables](/ngx-editor/theming). It follows the editor updates to show the value of the current selection.
+A standalone dropdown component. It reuses the `NgxEditor__Dropdown` class names of the built-in dropdowns (like the heading dropdown), so it is styled by the editor theme and the [CSS variables](/ngx-editor/theming/). It follows the editor updates to show the value of the current selection.
 
 ```ts title="line-height-menu.component.ts"
 import {
@@ -153,7 +153,7 @@ export class LineHeightMenuComponent implements OnInit {
     { value: 3, label: '3.0' },
   ];
 
-  readonly value = signal<number | null>(null);
+  readonly value = signal<number | null | undefined>(null);
   readonly disabled = signal(false);
   readonly open = signal(false);
 
@@ -227,7 +227,7 @@ export class LineHeightMenuComponent implements OnInit {
 <button
   type="button"
   class="NgxEditor__Dropdown--Text"
-  [class.NgxEditor__Dropdown--Selected]="value() !== null || open()"
+  [class.NgxEditor__Dropdown--Selected]="value() != null || open()"
   [class.NgxEditor--Disabled]="disabled()"
   [disabled]="disabled()"
   aria-haspopup="listbox"
