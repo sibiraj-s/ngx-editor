@@ -1,0 +1,311 @@
+---
+title: Line Height
+---
+
+This sample shows how to add line spacing (like the "Line spacing" menu in word processors) to paragraphs and headings, without any change to the library. It uses a custom [schema](/ngx-editor/schema) with a `lineHeight` attribute and a dropdown rendered through [`customMenuRef`](/ngx-editor/menu#custom-menu).
+
+The line height is stored on the node and written to the HTML as a unitless inline `line-height` style, for example `<p style="line-height:1.5">`. A unitless value is relative to the font size of whatever displays the content, so it works with your own CSS. It also round trips through the JSON document.
+
+## Create the schema
+
+Extend the built-in `paragraph` and `heading` nodes with a `lineHeight` attribute. The rest of their spec (alignment, indent and so on) is kept as it is.
+
+```ts title="schema.ts"
+import { nodes as baseNodes, marks } from 'ngx-editor';
+import { Attrs, DOMOutputSpec, Node as ProseMirrorNode, NodeSpec, Schema, TagParseRule } from 'prosemirror-model';
+
+const withLineHeight = (spec: NodeSpec): NodeSpec => ({
+  ...spec,
+  attrs: {
+    ...spec.attrs,
+    lineHeight: { default: null },
+  },
+  parseDOM: spec.parseDOM?.map((rule: TagParseRule) => ({
+    ...rule,
+    getAttrs(dom: HTMLElement): Attrs | false {
+      const attrs = rule.getAttrs?.(dom);
+
+      if (attrs === false) {
+        return false;
+      }
+
+      // only unitless values are supported, for example: 1.5
+      const lineHeight = Number(dom.style.lineHeight);
+
+      return { ...attrs, lineHeight: lineHeight > 0 ? lineHeight : null };
+    },
+  })),
+  toDOM(node: ProseMirrorNode): DOMOutputSpec {
+    const [tag, attrs, hole] = spec.toDOM(node) as [string, Record<string, string | null>, 0];
+    const { lineHeight } = node.attrs;
+
+    const style = [attrs['style'], lineHeight ? `line-height:${lineHeight}` : null].filter(Boolean).join(';');
+
+    return [tag, { ...attrs, style: style || null }, hole];
+  },
+});
+
+const nodes = {
+  ...baseNodes,
+  paragraph: withLineHeight(baseNodes.paragraph),
+  heading: withLineHeight(baseNodes.heading),
+};
+
+const schema = new Schema({
+  nodes,
+  marks,
+});
+
+export default schema;
+```
+
+## Create the command
+
+The command sets the attribute on every paragraph and heading in the selection. All the ranges of the selection are visited, so selections like multiple table cells are covered. The pending marks (for example bold toggled at the cursor) are kept, as changing a node otherwise drops them.
+
+```ts title="line-height.ts"
+import { Command, EditorState } from 'prosemirror-state';
+import { Node as ProseMirrorNode } from 'prosemirror-model';
+
+const getBlocks = (state: EditorState): { node: ProseMirrorNode; pos: number }[] => {
+  const { doc, selection, schema } = state;
+  const types = [schema.nodes['paragraph'], schema.nodes['heading']];
+  const blocks = new Map<number, { node: ProseMirrorNode; pos: number }>();
+
+  selection.ranges.forEach(({ $from, $to }) => {
+    doc.nodesBetween($from.pos, $to.pos, (node, pos) => {
+      if (types.includes(node.type)) {
+        blocks.set(pos, { node, pos });
+      }
+    });
+  });
+
+  return [...blocks.values()];
+};
+
+// `null` resets the line height to the default
+export const setLineHeight = (lineHeight: number | null): Command => {
+  return (state, dispatch) => {
+    const blocks = getBlocks(state);
+
+    if (!blocks.length) {
+      return false;
+    }
+
+    if (dispatch) {
+      const { tr, storedMarks } = state;
+
+      blocks.forEach(({ node, pos }) => {
+        tr.setNodeMarkup(pos, node.type, { ...node.attrs, lineHeight });
+      });
+
+      if (storedMarks) {
+        tr.setStoredMarks(storedMarks);
+      }
+
+      dispatch(tr);
+    }
+
+    return true;
+  };
+};
+
+// the line height shared by the selected blocks, `null` for a mix of values
+export const getLineHeight = (state: EditorState): number | null => {
+  const heights = new Set(getBlocks(state).map(({ node }) => node.attrs['lineHeight'] ?? null));
+  return heights.size === 1 ? [...heights][0] : null;
+};
+
+export const canSetLineHeight = (state: EditorState): boolean => setLineHeight(null)(state);
+```
+
+## Create the menu component
+
+A standalone dropdown component. It reuses the `NgxEditor__Dropdown` class names of the built-in dropdowns (like the heading dropdown), so it is styled by the editor theme and the [CSS variables](/ngx-editor/theming). It follows the editor updates to show the value of the current selection.
+
+```ts title="line-height-menu.component.ts"
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, input, signal,
+} from '@angular/core';
+import { EditorView } from 'prosemirror-view';
+import { Editor } from 'ngx-editor';
+
+import { canSetLineHeight, getLineHeight, setLineHeight } from './line-height';
+
+@Component({
+  selector: 'app-line-height-menu',
+  templateUrl: './line-height-menu.component.html',
+  host: { class: 'NgxEditor__Dropdown' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LineHeightMenuComponent implements OnInit {
+  private destroyRef = inject(DestroyRef);
+  private el = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  readonly editor = input.required<Editor>();
+
+  readonly options = [
+    { value: 1, label: '1.0' },
+    { value: 1.15, label: '1.15' },
+    { value: 1.5, label: '1.5' },
+    { value: 2, label: '2.0' },
+    { value: 2.5, label: '2.5' },
+    { value: 3, label: '3.0' },
+  ];
+
+  readonly value = signal<number | null>(null);
+  readonly disabled = signal(false);
+  readonly open = signal(false);
+
+  readonly label = computed(() => {
+    return this.options.find((option) => option.value === this.value())?.label ?? 'Line Spacing';
+  });
+
+  @HostListener('document:mousedown', ['$event'])
+  onDocumentMouseDown(e: MouseEvent): void {
+    if (!this.el.nativeElement.contains(e.target as Node)) {
+      this.open.set(false);
+    }
+  }
+
+  @HostListener('keydown.escape')
+  onEscape(): void {
+    this.open.set(false);
+  }
+
+  // mousedown is used to keep the focus (and the selection) in the editor
+  onToggleMouseDown(e: MouseEvent): void {
+    e.preventDefault();
+
+    if (e.button === 0) {
+      this.open.update((open) => !open);
+    }
+  }
+
+  onToggleKeydown(e: Event): void {
+    e.preventDefault();
+    this.open.update((open) => !open);
+  }
+
+  onSelectMouseDown(e: MouseEvent, lineHeight: number | null): void {
+    e.preventDefault();
+
+    if (e.button === 0) {
+      this.select(lineHeight);
+    }
+  }
+
+  onSelectKeydown(e: Event, lineHeight: number | null): void {
+    e.preventDefault();
+    this.select(lineHeight);
+  }
+
+  private select(lineHeight: number | null): void {
+    const { view } = this.editor();
+
+    setLineHeight(lineHeight)(view.state, view.dispatch);
+    this.open.set(false);
+    view.focus();
+  }
+
+  private update = ({ state }: EditorView): void => {
+    this.value.set(getLineHeight(state));
+    this.disabled.set(!canSetLineHeight(state));
+  };
+
+  ngOnInit(): void {
+    const editor = this.editor();
+    this.update(editor.view);
+
+    const subscription = editor.update.subscribe((view) => this.update(view));
+    this.destroyRef.onDestroy(() => subscription.unsubscribe());
+  }
+}
+```
+
+```html title="line-height-menu.component.html"
+<button
+  type="button"
+  class="NgxEditor__Dropdown--Text"
+  [class.NgxEditor__Dropdown--Selected]="value() !== null || open()"
+  [class.NgxEditor--Disabled]="disabled()"
+  [disabled]="disabled()"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="open()"
+  (mousedown)="onToggleMouseDown($event)"
+  (keydown.enter)="onToggleKeydown($event)"
+  (keydown.space)="onToggleKeydown($event)"
+>
+  {{ label() }}
+</button>
+
+@if (open()) {
+  <div class="NgxEditor__Dropdown--DropdownMenu" role="listbox">
+    <button
+      type="button"
+      class="NgxEditor__Dropdown--Item"
+      [class.NgxEditor__Dropdown--Active]="value() === null"
+      role="option"
+      [attr.aria-selected]="value() === null"
+      (mousedown)="onSelectMouseDown($event, null)"
+      (keydown.enter)="onSelectKeydown($event, null)"
+      (keydown.space)="onSelectKeydown($event, null)"
+    >
+      Default
+    </button>
+    @for (option of options; track option.value) {
+      <button
+        type="button"
+        class="NgxEditor__Dropdown--Item"
+        [class.NgxEditor__Dropdown--Active]="option.value === value()"
+        role="option"
+        [attr.aria-selected]="option.value === value()"
+        (mousedown)="onSelectMouseDown($event, option.value)"
+        (keydown.enter)="onSelectKeydown($event, option.value)"
+        (keydown.space)="onSelectKeydown($event, option.value)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
+}
+```
+
+## Use it
+
+Create the editor with the custom schema and pass the menu to `ngx-editor-menu` using `customMenuRef`.
+
+```ts title="app.component.ts"
+import { Component, OnDestroy } from '@angular/core';
+import { Editor, NgxEditorComponent, NgxEditorMenuComponent } from 'ngx-editor';
+
+import { LineHeightMenuComponent } from './line-height-menu.component';
+import schema from './schema';
+
+@Component({
+  selector: 'app-root',
+  templateUrl: './app.component.html',
+  imports: [NgxEditorComponent, NgxEditorMenuComponent, LineHeightMenuComponent],
+})
+export class AppComponent implements OnDestroy {
+  editor = new Editor({ schema });
+
+  ngOnDestroy(): void {
+    this.editor.destroy();
+  }
+}
+```
+
+```html title="app.component.html"
+<div class="NgxEditor__Wrapper">
+  <ngx-editor-menu [editor]="editor" [customMenuRef]="lineHeightMenu"></ngx-editor-menu>
+  <ngx-editor [editor]="editor"></ngx-editor>
+</div>
+
+<ng-template #lineHeightMenu>
+  <div class="NgxEditor__Seperator"></div>
+  <app-line-height-menu [editor]="editor"></app-line-height-menu>
+</ng-template>
+```
+
+**Note**: The editor does not change the spacing between paragraphs. If you need "space before" and "space after" like in word processors, add `spaceBefore` and `spaceAfter` attributes to the schema in the same way and write them as `margin-top` and `margin-bottom`.
