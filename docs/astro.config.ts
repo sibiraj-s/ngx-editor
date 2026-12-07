@@ -54,6 +54,7 @@ export default defineConfig({
             { label: 'Floating Menu', link: '/examples/floating-menu' },
             { label: 'CodeMirror', link: '/examples/codemirror' },
             { label: 'Mentions & Tags', link: '/examples/mentions' },
+            { label: 'Line Height', link: '/examples/line-height' },
           ],
         },
         {
