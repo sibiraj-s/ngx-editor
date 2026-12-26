@@ -65,6 +65,13 @@ export default tseslint.config(
     },
   },
   {
+    // describe > describe > it already uses three levels, and ESLint 10 counts nested callbacks accurately
+    files: ["**/*.spec.ts"],
+    rules: {
+      "max-nested-callbacks": ["error", 4],
+    },
+  },
+  {
     files: ["**/*.html"],
     extends: [
       ...angular.configs.templateRecommended,
